@@ -1,5 +1,5 @@
 import { prisma } from '@repo/db/client'
-import { createBoardSchema } from '@repo/validators/auth'
+import { createBoardSchema, createSectionSchema } from '@repo/validators/auth'
 import express, { type Request, type Response } from 'express'
 import { verifyOrgAccess } from './utils/verifyOrgAccess'
 import { verifyBoardAccess } from './utils/verifyBoardAccess'
@@ -68,4 +68,51 @@ boardRouter.get("/:boardId", async(req:Request, res:Response)=>{
     })
     if(!board) return res.status(404).json({success:false, message:"board not found"})
     return res.status(200).json({success:true, board, role:membership.role})
+})
+
+//add column/section for a board
+boardRouter.post("/:boardId/sections", async (req:Request, res:Response)=>{
+    const userId = req.userId
+    const boardId = req.params.boardId
+    if(!userId) return res.status(401).json({success:false, message:"unauthorized"})
+    if (!boardId || typeof boardId !== "string") {return res.status(400).json({ success: false, message: " boardId is required" });}
+    const {success,data} = createSectionSchema.safeParse(req.body)
+    if(!success) return res.status(400).json({success:false,message:'invalid data'})
+    if(!data.title || typeof data.title !== "string") return res.status(400).json({success:false, message:"please enter title"})
+    const membership = await verifyBoardAccess(userId,boardId)
+    if(!membership || membership.role !== 'admin') return res.status(403).json({success:false,message:"only admins can create sections"})
+    const count = await prisma.section.count({where:{boardId}})
+    const section = await prisma.section.create({
+        data:{
+            title:data.title,
+            boardId,
+            order:count
+        }
+    })
+    return res.status(201).json({success:true, section})
+})
+
+boardRouter.delete("/sections/:sectionId", async(req:Request, res:Response)=>{
+    const userId = req.userId
+    const sectionId = req.params.sectionId
+    if(!userId) return res.status(401).json({success:false, message:"unauthorized"})
+    if (!sectionId || typeof sectionId !== "string") {return res.status(400).json({ success: false, message: " sectionId is required" });}
+    const section = await prisma.section.findUnique({where:{id:sectionId},
+        include:{
+            board:{select:{organizationId:true}}
+        }
+    })
+    if(!section) return res.status(404).json({success:false, message:"section not found"})
+    const membership = await verifyOrgAccess(userId,section.board.organizationId)
+    if(!membership || membership.role !== 'admin') return res.status(403).json({success:false,message:"only admins can delete sections"})
+
+    await prisma.$transaction([
+        prisma.comment.deleteMany({where:{issue:{
+            sectionId
+        }}}),
+        prisma.issue.deleteMany({where:{sectionId}}),
+        prisma.section.delete({where:{id:sectionId}}),
+       
+    ])
+    return res.status(200).json({success:true, message:"section deleted"})
 })

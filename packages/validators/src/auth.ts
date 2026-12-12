@@ -1,6 +1,6 @@
 import { z}  from 'zod' 
 export const signUpSchema = z.object({
-    name:z.string(),
+    name:z.string().min(1),
     email:z.string().email(),
     password:z.string().min(8,{message:"password should atleast be 8 characters long "}).regex(/[a-z]/,{message:"password should atleast contain one lowercase letter"}).regex(/[A-Z]/,{message:"password should atleast contain one uppercase letter "}).regex(/[0-9]/,{message:"password should alteast have one number"}),
     profilePhoto:z.string().optional(),
@@ -12,21 +12,19 @@ export const signInSchema = z.object({
 })
 
 export const createOrgSchema = z.object({
-    name:z.string(),
+    name:z.string().min(1),
     description:z.string().optional()
 })
 export const createBoardSchema = z.object({
-    title:z.string(),
+    title:z.string().min(1),
     organizationId:z.uuid()
 })
 export const createSectionSchema = z.object({
-    title:z.string(),
-    boardId:z.uuid(),
-    order: z.number().optional()
+    title:z.string().min(1),
 })
 
 export const createIssueSchema = z.object({
-    title:z.string(),
+    title:z.string().min(1),
     description:z.string().optional(),
     sectionId:z.uuid(),
     boardId:z.uuid(),
