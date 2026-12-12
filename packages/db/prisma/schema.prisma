@@ -1,0 +1,90 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+model User{
+  id                   String @id @default(uuid())
+  name                 String 
+  email                String @unique
+  password             String 
+  description          String?
+  profilePhoto         String?
+  membership           Membership[]
+  comments             Comment[]
+}
+
+
+model Organization{
+  id                   String @id @default(uuid())
+  name                 String
+  description          String?
+  inviteToken          String @unique @default(uuid())
+  membership           Membership[]
+  boards               Board[]
+}
+
+enum Role {
+  admin
+  user
+}
+
+model Membership{
+  id                   String @id @default(uuid())
+  userId               String
+  organizationId       String
+  role                 Role @default(user)
+  user                 User   @relation(fields: [userId],references: [id])
+  organization         Organization @relation(fields: [organizationId], references: [id])
+  @@unique([userId,organizationId])
+}
+
+model Board{
+  id                   String @id @default(uuid())
+  title                String
+  organizationId       String
+  organization         Organization @relation(fields: [organizationId], references: [id])
+  sections             Section[]
+  issues               Issue[]
+  }
+
+model Section{
+  id                   String @id @default(uuid())
+  title                String
+  order                Int  @default(0)
+  issues               Issue[]
+  boardId              String
+  board                Board @relation(fields: [boardId] , references: [id])
+}
+
+model Issue{
+  id                   String @id @default(uuid())
+  title                String
+  description          String?
+  order                Int @default(0)
+  sectionId            String
+  section              Section @relation(fields: [sectionId], references: [id])
+  boardId              String
+  board                Board   @relation(fields: [boardId], references: [id])
+  comments             Comment[]
+}
+
+model Comment{
+  id                 String @id @default(uuid())
+  comment            String
+  issueId            String
+  userId             String
+  user               User @relation(fields: [userId], references: [id])
+  issue              Issue @relation(fields: [issueId], references: [id])
+  createdAt          DateTime @default(now())
+} 

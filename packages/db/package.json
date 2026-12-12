@@ -1,0 +1,13 @@
+{
+  "name": "@repo/db",
+  "private": true,
+  "exports":{
+    "./client":"./db.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  }
+}

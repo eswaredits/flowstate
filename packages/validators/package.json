@@ -1,0 +1,19 @@
+{
+  "name": "@repo/validators",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./auth":"./src/auth.ts",
+    "./board":"./src/board.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  },
+  "dependencies": {
+    "zod": "^4.6.5"
+  }
+}
