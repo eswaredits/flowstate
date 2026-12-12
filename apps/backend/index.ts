@@ -3,6 +3,7 @@ import cors from 'cors'
 import { userRouter } from "./src/user"
 import { orgRouter } from "./src/org"
 import { authMiddleware } from "./src/authMiddleware"
+import { boardRouter } from "./src/board"
 const app = express()
 const port = 3000
 
@@ -10,7 +11,8 @@ const port = 3000
 app.use(express.json())
 app.use(cors())
 app.use(userRouter)
-app.use("/api/v1/orgs", authMiddleware ,orgRouter)
+app.use("/api/v1/org", authMiddleware ,orgRouter)
+app.use("/api/v1/board", authMiddleware, boardRouter)
 
 
 

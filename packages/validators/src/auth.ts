@@ -27,7 +27,7 @@ export const createSectionSchema = z.object({
 
 export const createIssueSchema = z.object({
     title:z.string(),
-    description:z.string().optional,
+    description:z.string().optional(),
     sectionId:z.uuid(),
     boardId:z.uuid(),
     order:z.number().optional()
@@ -41,5 +41,5 @@ export type SignInInput = z.infer<typeof signInSchema>
 export type CreateOrgSchema = z.infer<typeof createOrgSchema>
 export type CreateBoardSchema = z.infer<typeof createBoardSchema>
 export type CreateSectionSchema = z.infer<typeof createSectionSchema>
-export type createIssueSchema = z.infer<typeof createIssueSchema>
-export type moveIssueSchema = z.infer<typeof moveIssueSchema>
+export type CreateIssueSchema = z.infer<typeof createIssueSchema>
+export type MoveIssueSchema = z.infer<typeof moveIssueSchema>

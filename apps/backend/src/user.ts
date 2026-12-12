@@ -34,7 +34,7 @@ userRouter.post("/api/v1/signin",async (req:Request,res:Response)=>{
     const {email,password} = isValid.data
 
      try {
-        const userExist = await prisma.user.findUnique({where:{email}, select:{id:true,name:true,email:true}})
+        const userExist = await prisma.user.findUnique({where:{email}})
         if(!userExist) return res.status(401).json({success:false,message:"Invalid email or password"})
         const isPassword = await Bun.password.verify(password, userExist.password)
         if(!isPassword) return res.status(401).json({success:false,message:"Invalid email or password"})

@@ -1,6 +1,7 @@
 import { prisma } from "@repo/db/client"
 import { createOrgSchema } from "@repo/validators/auth"
 import express, { type NextFunction, type Request, type Response }  from "express"
+import { verifyOrgAccess } from "./utils/verifyOrgAccess"
 export const orgRouter = express.Router()
 
 orgRouter.post("/", async (req:Request, res:Response, next:NextFunction)=>{
@@ -56,7 +57,7 @@ orgRouter.post("/join/:inviteToken", async (req:Request, res:Response)=>{
     const userId = req.userId
     const inviteToken = req.params.inviteToken
      if (!userId) {return res.status(401).json({ success: false, message: "UNAUTHORIZED" });}
-     if (!inviteToken || typeof inviteToken != "string") {return res.status(400).json({ success: false, message: "Invitetoken is required" });}
+     if (!inviteToken || typeof inviteToken !=="string") {return res.status(400).json({ success: false, message: "Invitetoken is required" });}
 
       const org = await prisma.organization.findUnique({where:{inviteToken}})
       if(!org) return res.status(400).json({success:false, message:"invalid invitetoken"})
@@ -72,9 +73,8 @@ orgRouter.patch("/:orgId/invite", async (req:Request, res:Response)=>{
     const orgId = req.params.orgId
     if (!userId) {return res.status(401).json({ success: false, message: "UNAUTHORIZED" });}
     if (!orgId || typeof orgId != "string") {return res.status(400).json({ success: false, message: "Organization ID is required" });}
-    const membership = await prisma.membership.findUnique({where:{userId_organizationId:{userId,organizationId:orgId}}})
+    const membership = await verifyOrgAccess(userId,orgId)
     if(!membership || membership.role !="admin") return res.status(403).json({success:false, message:"forbidden"})
-    
     const updatedOrg = await prisma.organization.update({where:{id:orgId}, data:{inviteToken:crypto.randomUUID()}})
     return res.status(200).json({success:true,inviteToken: updatedOrg.inviteToken})
 
