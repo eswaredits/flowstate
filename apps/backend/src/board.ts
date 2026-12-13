@@ -1,5 +1,5 @@
 import { prisma } from '@repo/db/client'
-import { createBoardSchema, createIssueSchema, createSectionSchema, moveIssueSchema } from '@repo/validators/auth'
+import { createBoardSchema, createCommentSchema, createIssueSchema, createSectionSchema, moveIssueSchema } from '@repo/validators/auth'
 import express, { type Request, type Response } from 'express'
 import { verifyOrgAccess } from './utils/verifyOrgAccess'
 import { verifyBoardAccess } from './utils/verifyBoardAccess'
@@ -186,4 +186,71 @@ boardRouter.patch("/issue/:issueId/move", async (req:Request, res:Response)=>{
 })
 
 //delete issue/card
+boardRouter.delete("/issue/:issueId", async (req:Request, res:Response)=>{
+    const userId = req.userId
+    const issueId = req.params.issueId
+    if(!userId) return res.status(401).json({success:false, message:"unauthorized"})
+    if (!issueId || typeof issueId !== "string") {return res.status(400).json({ success: false, message: " issueID is required" });}
+    const issue = await prisma.issue.findUnique({where:{id:issueId}, select:{boardId:true}})
+    if(!issue) return res.status(404).json({success:false, message:"not found"})
+    const membership = await verifyBoardAccess(userId,issue.boardId)
+    if(!membership) return res.status(403).json({success:false,message:"forbidden"})
+    await prisma.$transaction([
+        prisma.comment.deleteMany({where:{issueId}}),
+        prisma.issue.delete({where:{id:issueId}})
+    ])
+    return res.status(200).json({success:true, message:"issue deleted"})
+})
 
+// create comment
+
+boardRouter.post("/issue/:issueId/comment", async (req:Request , res:Response)=>{
+    const userId = req.userId
+    const issueId = req.params.issueId
+    if(!userId) return res.status(401).json({success:false, message:"unauthorized"})
+    if (!issueId || typeof issueId !== "string") {return res.status(400).json({ success: false, message: " issueID is required" });}
+    const {success,data}  = createCommentSchema.safeParse(req.body)
+    if(!success) return res.status(400).json({success:false,message:'invalid data'})
+    const issue = await prisma.issue.findUnique({where:{id:issueId}, select:{boardId:true}})
+    if(!issue) return res.status(404).json({success:false, message:"not found"})
+    const membership = await verifyBoardAccess(userId,issue.boardId)
+    if(!membership) return res.status(403).json({success:false,message:"forbidden"})
+    const comment = await prisma.comment.create({
+        data:{
+            comment:data.comment,
+            issueId,
+            userId
+        },
+        include:{
+            user:{
+                select:{
+                    id:true,
+                    name:true,
+                    profilePhoto:true
+                }
+            }
+        }
+    })
+    return res.status(201).json({success:true, message:"comment added", comment})
+})
+
+boardRouter.get("/issue/:issueId/comments", async (req:Request, res:Response)=>{
+    const userId = req.userId
+    const issueId = req.params.issueId
+    if(!userId) return res.status(401).json({success:false, message:"unauthorized"})
+    if (!issueId || typeof issueId !== "string") {return res.status(400).json({ success: false, message: " issueID is required" });}
+    const issue = await prisma.issue.findUnique({where:{id:issueId}, select:{boardId:true}})
+    if(!issue) return res.status(404).json({success:false, message:"not found"})
+    const membership = await verifyBoardAccess(userId,issue.boardId)
+    if(!membership) return res.status(403).json({success:false,message:"forbidden"})
+    const comments = await prisma.comment.findMany({
+        where:{issueId},
+        orderBy:{createdAt:'asc'},
+        include:{
+            user:{
+                select:{
+                    id:true,name:true,profilePhoto:true
+        }}}
+    })
+    return res.status(200).json({success:true, comments})
+})
