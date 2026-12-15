@@ -61,7 +61,10 @@ boardRouter.get("/:boardId", async(req:Request, res:Response)=>{
                 orderBy:{order:'asc'},
                 include:{
                     issues:{
-                        orderBy:{order:'asc'}
+                        orderBy:{order:'asc'},
+                        include:{
+                            _count: { select: { comments: true } }
+                        }
                     }
                 }
             }}

@@ -6,7 +6,7 @@ import { verifyBoardAccess } from "./utils/verifyBoardAccess";
 const JWT_SECRET = process.env.JWT_SECRET
 if (!JWT_SECRET) throw new Error("JWT_SECRET is missing")
 const wss = new WebSocketServer({port:Number(process.env.WS_PORT) || 3002})
-
+console.log(`wss is running at {WS_PORT || 3002}`)
 interface clientConnection{
     userId:string,
     name:string,
@@ -37,7 +37,7 @@ wss.on("connection", (socket)=>{
 
             })
             BOARDS[currentBoardId].forEach((client)=>{
-                if(client.socket.readyState == WebSocket.OPEN){
+                if(client.socket.readyState === WebSocket.OPEN){
                     client.socket.send(payload)
                 }
             })
@@ -95,7 +95,7 @@ wss.on("connection", (socket)=>{
                 user:{userId, name:currentUsername}
             })
               BOARDS[boardId].forEach((client)=>{
-                if(client.socket.readyState == WebSocket.OPEN){
+                if(client.socket.readyState === WebSocket.OPEN){
                     client.socket.send(joinPayload)
                 }
             })

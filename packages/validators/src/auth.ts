@@ -27,7 +27,6 @@ export const createIssueSchema = z.object({
     title:z.string().min(1),
     description:z.string().optional(),
     sectionId:z.uuid(),
-    boardId:z.uuid(),
     order:z.number().optional()
 })
 export const moveIssueSchema = z.object({
