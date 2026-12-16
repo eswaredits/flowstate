@@ -39,7 +39,7 @@ userRouter.post("/api/v1/signin",async (req:Request,res:Response)=>{
         const isPassword = await Bun.password.verify(password, userExist.password)
         if(!isPassword) return res.status(401).json({success:false,message:"Invalid email or password"})
         const token = jwt.sign({userId:userExist.id, email:userExist.email},process.env.JWT_SECRET!,{expiresIn:'7d'})
-        return res.status(200).json({success:true,message:"signin successful",token})
+        return res.status(200).json({success:true,message:"signin successful",token,name:userExist.name})
     } catch (error) {
         return res.status(500).json({success:false, message:"internal server error"})
     }
